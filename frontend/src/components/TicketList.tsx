@@ -6,6 +6,7 @@ interface Props {
   tickets: Ticket[] | undefined
   loading: boolean
   error: string | null
+  canEdit: boolean
   busyTicketId: number | null
   onRetry: () => void
   onStatusChange: (ticket: Ticket, status: TicketStatus) => void
@@ -30,7 +31,7 @@ export default function TicketList(props: Props) {
   )
 }
 
-function TicketListBody({ tickets, loading, error, busyTicketId, onRetry, onStatusChange, onDelete }: Props) {
+function TicketListBody({ tickets, loading, error, canEdit, busyTicketId, onRetry, onStatusChange, onDelete }: Props) {
   if (error) {
     return (
       <div className="alert card-alert" role="alert">
@@ -67,6 +68,7 @@ function TicketListBody({ tickets, loading, error, busyTicketId, onRetry, onStat
         <TicketRow
           key={ticket.id}
           ticket={ticket}
+          canEdit={canEdit}
           busy={busyTicketId === ticket.id}
           onStatusChange={onStatusChange}
           onDelete={onDelete}

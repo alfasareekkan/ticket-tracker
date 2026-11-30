@@ -45,6 +45,12 @@ export interface UpdateTicketRequest {
   priority: TicketPriority
 }
 
+export interface Session {
+  token: string
+  username: string
+  expiresAt: string
+}
+
 export interface ProblemDetails {
   title?: string
   status?: number

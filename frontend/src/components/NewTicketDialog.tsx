@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ApiError, errorMessage, ticketsApi } from '../api/ticketsApi'
+import { ApiError, errorMessage, isUnauthorized } from '../api/http'
+import { ticketsApi } from '../api/ticketsApi'
 import type { Ticket, TicketPriority } from '../api/types'
 import { PRIORITY, PRIORITY_KEYS } from '../ticketMeta'
-import './NewTicketDialog.css'
 
 interface Props {
   onClose: () => void
   onCreated: (ticket: Ticket) => void
+  onUnauthorized: () => void
 }
 
 const MAX_TITLE = 120
@@ -20,7 +21,7 @@ function validateTitle(title: string): string | null {
 }
 
 // Mounted only while open, so every opening starts with an empty form.
-export default function NewTicketDialog({ onClose, onCreated }: Props) {
+export default function NewTicketDialog({ onClose, onCreated, onUnauthorized }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -51,6 +52,10 @@ export default function NewTicketDialog({ onClose, onCreated }: Props) {
       })
       onCreated(ticket)
     } catch (error) {
+      if (isUnauthorized(error)) {
+        onUnauthorized()
+        return
+      }
       const fieldError = error instanceof ApiError ? error.errors.Title?.[0] : undefined
       setServerError(fieldError ?? errorMessage(error))
       setSaving(false)
@@ -58,9 +63,9 @@ export default function NewTicketDialog({ onClose, onCreated }: Props) {
   }
 
   return (
-    <dialog ref={dialogRef} className="new-ticket" aria-labelledby="new-ticket-title" onClose={onClose}>
-      <form className="new-ticket-form" noValidate onSubmit={handleSubmit}>
-        <div className="new-ticket-header">
+    <dialog ref={dialogRef} className="dialog" aria-labelledby="new-ticket-title" onClose={onClose}>
+      <form className="dialog-form" noValidate onSubmit={handleSubmit}>
+        <div className="dialog-header">
           <h2 id="new-ticket-title">New ticket</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -118,7 +123,7 @@ export default function NewTicketDialog({ onClose, onCreated }: Props) {
           </select>
         </div>
 
-        <div className="new-ticket-actions">
+        <div className="dialog-actions">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? 'Creating…' : 'Create ticket'}

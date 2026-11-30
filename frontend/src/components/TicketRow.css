@@ -56,6 +56,15 @@
   cursor: pointer;
 }
 
+.status-pill-static {
+  height: 28px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .status-pill select:disabled {
   cursor: progress;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { errorMessage } from '../api/ticketsApi'
+import { errorMessage } from '../api/http'
 
 interface Result<T> {
   key: string
