@@ -4,6 +4,7 @@ import type { Ticket, TicketQuery, TicketStatus } from './api/types'
 import Header from './components/Header'
 import NewTicketDialog from './components/NewTicketDialog'
 import Pagination from './components/Pagination'
+import SummaryPanel from './components/SummaryPanel'
 import TicketList from './components/TicketList'
 import TicketToolbar from './components/TicketToolbar'
 import { useDebouncedValue } from './hooks/useDebouncedValue'
@@ -81,6 +82,8 @@ export default function App() {
           <h1 className="page-title">Tickets</h1>
           <p className="page-subtitle">Support queue for all customer issues.</p>
         </div>
+
+        <SummaryPanel refreshKey={refreshKey} />
 
         <section className="card" aria-label="Tickets">
           <TicketToolbar
