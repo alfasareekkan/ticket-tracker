@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using Scalar.AspNetCore;
 using TicketTracker.Api.Auth;
 using TicketTracker.Api.Controllers;
 using TicketTracker.Api.Data;
@@ -44,7 +45,7 @@ builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.C
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
-    // Adds the "Authorize" button to Swagger UI for the JWT bearer token.
+    // Declares JWT bearer auth so Scalar and Swagger UI can send the token.
     document.Components ??= new OpenApiComponents();
     document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
     document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
@@ -68,8 +69,11 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+// Two views of the same OpenAPI document: Scalar (main API reference) and Swagger UI.
 app.MapOpenApi();
+app.MapScalarApiReference(options => options.WithTitle("Ticket Tracker API"));
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Ticket Tracker API"));
+app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
 
 app.UseAuthentication();
 app.UseAuthorization();
