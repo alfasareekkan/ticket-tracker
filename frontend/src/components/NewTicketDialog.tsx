@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, errorMessage, isUnauthorized } from '../api/http'
 import { ticketsApi } from '../api/ticketsApi'
-import type { Ticket, TicketPriority } from '../api/types'
+import { triageApi } from '../api/triageApi'
+import type { Ticket, TicketPriority, TriageSuggestion } from '../api/types'
 import { PRIORITY, PRIORITY_KEYS } from '../ticketMeta'
+import './NewTicketDialog.css'
 
 interface Props {
   onClose: () => void
@@ -29,6 +31,9 @@ export default function NewTicketDialog({ onClose, onCreated, onUnauthorized }: 
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+  const [suggestion, setSuggestion] = useState<TriageSuggestion | null>(null)
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggestError, setSuggestError] = useState<string | null>(null)
 
   useEffect(() => {
     dialogRef.current?.showModal()
@@ -36,6 +41,28 @@ export default function NewTicketDialog({ onClose, onCreated, onUnauthorized }: 
 
   const titleError = validateTitle(title)
   const showTitleError = submitted && titleError !== null
+
+  // Asks the AI for a priority and summary; the user can still change the priority.
+  async function suggest() {
+    setSubmitted(true)
+    if (titleError) return
+
+    setSuggesting(true)
+    setSuggestError(null)
+    try {
+      const result = await triageApi.suggest(title.trim(), description.trim())
+      setSuggestion(result)
+      setPriority(result.priority)
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        onUnauthorized()
+        return
+      }
+      setSuggestError(errorMessage(error))
+    } finally {
+      setSuggesting(false)
+    }
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -108,6 +135,23 @@ export default function NewTicketDialog({ onClose, onCreated, onUnauthorized }: 
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
+        </div>
+
+        <div className="ai-suggest">
+          <button type="button" className="btn ai-suggest-btn" disabled={suggesting} onClick={suggest}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+              <path d="M8 2l1.5 4.5L14 8l-4.5 1.5L8 14l-1.5-4.5L2 8l4.5-1.5z" />
+            </svg>
+            {suggesting ? 'Thinking…' : 'Suggest priority with AI'}
+          </button>
+          <div aria-live="polite">
+            {suggestion && (
+              <p className="ai-suggest-result">
+                <strong>Suggested {PRIORITY[suggestion.priority].label.toLowerCase()} priority.</strong> {suggestion.summary}
+              </p>
+            )}
+            {suggestError && <p className="field-error">{suggestError}</p>}
+          </div>
         </div>
 
         <div className="field">

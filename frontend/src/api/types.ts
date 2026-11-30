@@ -45,6 +45,11 @@ export interface UpdateTicketRequest {
   priority: TicketPriority
 }
 
+export interface TriageSuggestion {
+  priority: TicketPriority
+  summary: string
+}
+
 export interface Session {
   token: string
   username: string
