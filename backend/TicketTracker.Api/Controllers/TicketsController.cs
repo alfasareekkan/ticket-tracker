@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TicketTracker.Api.Dtos;
 using TicketTracker.Api.Services;
@@ -26,6 +27,8 @@ public class TicketsController(TicketService tickets) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<TicketResponse>> Create(CreateTicketRequest request, CancellationToken ct)
@@ -35,6 +38,8 @@ public class TicketsController(TicketService tickets) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TicketResponse>> Update(int id, UpdateTicketRequest request, CancellationToken ct)
@@ -44,6 +49,8 @@ public class TicketsController(TicketService tickets) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)

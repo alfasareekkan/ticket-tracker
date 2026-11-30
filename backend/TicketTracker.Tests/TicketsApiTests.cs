@@ -18,7 +18,7 @@ public class TicketsApiTests : IDisposable
     private readonly TicketApiFactory _factory = new();
     private readonly HttpClient _client;
 
-    public TicketsApiTests() => _client = _factory.CreateClient();
+    public TicketsApiTests() => _client = _factory.CreateAuthenticatedClient();
 
     public void Dispose() => _factory.Dispose();
 
@@ -57,6 +57,50 @@ public class TicketsApiTests : IDisposable
             new CreateTicketRequest { Title = new string('a', 121) }, Json);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_WithoutToken_Returns401()
+    {
+        var anonymous = _factory.CreateClient();
+
+        var response = await anonymous.PostAsJsonAsync("/api/tickets", new CreateTicketRequest { Title = "No auth" }, Json);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task List_WithoutToken_IsAllowed()
+    {
+        var anonymous = _factory.CreateClient();
+
+        var response = await anonymous.GetAsync("/api/tickets");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_ValidCredentials_ReturnsWorkingToken()
+    {
+        var anonymous = _factory.CreateClient();
+
+        var login = await anonymous.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest { Username = TicketApiFactory.TestUsername, Password = TicketApiFactory.TestPassword });
+        login.EnsureSuccessStatusCode();
+        var session = await login.Content.ReadFromJsonAsync<LoginResponse>(Json);
+        anonymous.DefaultRequestHeaders.Authorization = new("Bearer", session!.Token);
+
+        var create = await anonymous.PostAsJsonAsync("/api/tickets", new CreateTicketRequest { Title = "With auth" }, Json);
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_WrongPassword_Returns401()
+    {
+        var response = await _factory.CreateClient().PostAsJsonAsync("/api/auth/login",
+            new LoginRequest { Username = TicketApiFactory.TestUsername, Password = "wrong" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
