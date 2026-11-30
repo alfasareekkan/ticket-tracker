@@ -133,6 +133,10 @@ textarea {
   color: var(--danger);
 }
 
+.card-alert {
+  margin: 16px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

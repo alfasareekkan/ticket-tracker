@@ -30,10 +30,15 @@ export function useFetch<T>(key: string, load: (signal: AbortSignal) => Promise<
     return () => controller.abort()
   }, [key])
 
+  // Lets callers update the shown data immediately (optimistic updates) before a refetch.
+  const mutate = (update: (data: T) => T) =>
+    setResult((previous) => (previous?.data ? { ...previous, data: update(previous.data) } : previous))
+
   const isCurrent = result?.key === key
   return {
     data: result?.data ?? null,
     error: isCurrent ? result.error : null,
     loading: !isCurrent,
+    mutate,
   }
 }

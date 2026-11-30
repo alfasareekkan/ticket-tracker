@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ticketsApi } from './api/ticketsApi'
-import type { TicketQuery, TicketStatus } from './api/types'
+import { errorMessage, ticketsApi } from './api/ticketsApi'
+import type { Ticket, TicketQuery, TicketStatus } from './api/types'
 import Header from './components/Header'
 import Pagination from './components/Pagination'
 import TicketList from './components/TicketList'
@@ -15,11 +15,52 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [busyTicketId, setBusyTicketId] = useState<number | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search.trim(), 300)
 
   const query: TicketQuery = { status, search: debouncedSearch, page, pageSize: PAGE_SIZE }
   const tickets = useFetch(JSON.stringify([query, refreshKey]), (signal) => ticketsApi.list(query, signal))
   const refresh = () => setRefreshKey((key) => key + 1)
+
+  // Runs a change against one ticket, then refetches so the list matches the server
+  // (also undoing any optimistic update if the request failed).
+  async function runTicketAction(ticketId: number, action: () => Promise<unknown>) {
+    setBusyTicketId(ticketId)
+    setActionError(null)
+    try {
+      await action()
+    } catch (e) {
+      setActionError(errorMessage(e))
+    } finally {
+      setBusyTicketId(null)
+      refresh()
+    }
+  }
+
+  function changeStatus(ticket: Ticket, newStatus: TicketStatus) {
+    tickets.mutate((data) => ({
+      ...data,
+      items: data.items.map((t) => (t.id === ticket.id ? { ...t, status: newStatus } : t)),
+    }))
+    runTicketAction(ticket.id, () =>
+      ticketsApi.update(ticket.id, {
+        title: ticket.title,
+        description: ticket.description,
+        status: newStatus,
+        priority: ticket.priority,
+      }))
+  }
+
+  function deleteTicket(ticket: Ticket) {
+    if (!window.confirm(`Delete ticket #${ticket.id} "${ticket.title}"?`)) return
+    const wasLastOnPage = tickets.data?.items.length === 1 && page > 1
+
+    runTicketAction(ticket.id, async () => {
+      await ticketsApi.remove(ticket.id)
+      if (wasLastOnPage) setPage(page - 1)
+    })
+  }
 
   return (
     <>
@@ -43,11 +84,20 @@ export default function App() {
               setPage(1)
             }}
           />
+          {actionError && (
+            <div className="alert card-alert" role="alert">
+              <span>{actionError}</span>
+              <button type="button" className="btn" onClick={() => setActionError(null)}>Dismiss</button>
+            </div>
+          )}
           <TicketList
             tickets={tickets.data?.items}
             loading={tickets.loading}
             error={tickets.error}
+            busyTicketId={busyTicketId}
             onRetry={refresh}
+            onStatusChange={changeStatus}
+            onDelete={deleteTicket}
           />
           {tickets.data && (
             <Pagination

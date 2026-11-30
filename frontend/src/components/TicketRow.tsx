@@ -1,13 +1,16 @@
-import type { Ticket } from '../api/types'
-import { PRIORITY, STATUS } from '../ticketMeta'
+import type { Ticket, TicketStatus } from '../api/types'
+import { PRIORITY, STATUS, STATUS_KEYS } from '../ticketMeta'
 import { formatRelative } from '../utils/formatRelative'
 import './TicketRow.css'
 
 interface Props {
   ticket: Ticket
+  busy: boolean
+  onStatusChange: (ticket: Ticket, status: TicketStatus) => void
+  onDelete: (ticket: Ticket) => void
 }
 
-export default function TicketRow({ ticket }: Props) {
+export default function TicketRow({ ticket, busy, onStatusChange, onDelete }: Props) {
   const priority = PRIORITY[ticket.priority]
 
   return (
@@ -20,7 +23,21 @@ export default function TicketRow({ ticket }: Props) {
       </div>
 
       <div className="ticket-meta">
-        <span className={`status-pill status-${ticket.status}`}>{STATUS[ticket.status].label}</span>
+        <label className={`status-pill status-${ticket.status}`}>
+          <span className="visually-hidden">Status for ticket #{ticket.id}</span>
+          <select
+            value={ticket.status}
+            disabled={busy}
+            onChange={(e) => onStatusChange(ticket, e.target.value as TicketStatus)}
+          >
+            {STATUS_KEYS.map((status) => (
+              <option key={status} value={status}>{STATUS[status].label}</option>
+            ))}
+          </select>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 4.5l3 3 3-3" />
+          </svg>
+        </label>
 
         <span className="ticket-priority">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke={priority.color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -33,6 +50,18 @@ export default function TicketRow({ ticket }: Props) {
           {formatRelative(ticket.updatedAt)}
         </time>
       </div>
+
+      <button
+        type="button"
+        className="icon-btn ticket-delete"
+        aria-label={`Delete ticket #${ticket.id}`}
+        disabled={busy}
+        onClick={() => onDelete(ticket)}
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" />
+        </svg>
+      </button>
     </div>
   )
 }

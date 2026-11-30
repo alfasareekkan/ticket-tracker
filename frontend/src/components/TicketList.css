@@ -26,10 +26,6 @@
   transition: opacity 0.15s;
 }
 
-.ticket-list-alert {
-  margin: 16px;
-}
-
 .ticket-list-empty {
   padding: 48px 16px;
   display: flex;

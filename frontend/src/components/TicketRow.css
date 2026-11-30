@@ -38,14 +38,33 @@
 }
 
 .status-pill {
+  position: relative;
   justify-self: start;
-  height: 28px;
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
   border-radius: 14px;
+}
+
+.status-pill select {
+  appearance: none;
+  height: 28px;
+  padding: 0 28px 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
   font-size: 12px;
   font-weight: 500;
+  cursor: pointer;
+}
+
+.status-pill select:disabled {
+  cursor: progress;
+}
+
+.status-pill svg {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  pointer-events: none;
 }
 
 .status-open {
@@ -87,6 +106,11 @@
 
   .ticket-key {
     grid-area: key;
+  }
+
+  .ticket-delete {
+    grid-area: actions;
+    margin: -8px -8px 0 0;
   }
 
   .ticket-main {

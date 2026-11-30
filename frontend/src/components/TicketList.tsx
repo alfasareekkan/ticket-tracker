@@ -1,4 +1,4 @@
-import type { Ticket } from '../api/types'
+import type { Ticket, TicketStatus } from '../api/types'
 import TicketRow from './TicketRow'
 import './TicketList.css'
 
@@ -6,14 +6,17 @@ interface Props {
   tickets: Ticket[] | undefined
   loading: boolean
   error: string | null
+  busyTicketId: number | null
   onRetry: () => void
+  onStatusChange: (ticket: Ticket, status: TicketStatus) => void
+  onDelete: (ticket: Ticket) => void
 }
 
 const SKELETON_ROWS = 5
 
-export default function TicketList({ tickets, loading, error, onRetry }: Props) {
+export default function TicketList(props: Props) {
   return (
-    <div className="ticket-list" aria-busy={loading}>
+    <div className="ticket-list" aria-busy={props.loading}>
       <div className="ticket-grid ticket-list-head">
         <span>ID</span>
         <span>Title</span>
@@ -22,15 +25,15 @@ export default function TicketList({ tickets, loading, error, onRetry }: Props) 
         <span>Updated</span>
         <span />
       </div>
-      <TicketListBody tickets={tickets} loading={loading} error={error} onRetry={onRetry} />
+      <TicketListBody {...props} />
     </div>
   )
 }
 
-function TicketListBody({ tickets, loading, error, onRetry }: Props) {
+function TicketListBody({ tickets, loading, error, busyTicketId, onRetry, onStatusChange, onDelete }: Props) {
   if (error) {
     return (
-      <div className="alert ticket-list-alert" role="alert">
+      <div className="alert card-alert" role="alert">
         <span>Couldn't load tickets. {error}</span>
         <button type="button" className="btn" onClick={onRetry}>Retry</button>
       </div>
@@ -60,7 +63,15 @@ function TicketListBody({ tickets, loading, error, onRetry }: Props) {
 
   return (
     <div className={loading ? 'ticket-list-rows is-refreshing' : 'ticket-list-rows'}>
-      {tickets.map((ticket) => <TicketRow key={ticket.id} ticket={ticket} />)}
+      {tickets.map((ticket) => (
+        <TicketRow
+          key={ticket.id}
+          ticket={ticket}
+          busy={busyTicketId === ticket.id}
+          onStatusChange={onStatusChange}
+          onDelete={onDelete}
+        />
+      ))}
     </div>
   )
 }
