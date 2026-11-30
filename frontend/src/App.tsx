@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { errorMessage, ticketsApi } from './api/ticketsApi'
 import type { Ticket, TicketQuery, TicketStatus } from './api/types'
 import Header from './components/Header'
+import NewTicketDialog from './components/NewTicketDialog'
 import Pagination from './components/Pagination'
 import TicketList from './components/TicketList'
 import TicketToolbar from './components/TicketToolbar'
@@ -17,6 +18,7 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [busyTicketId, setBusyTicketId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
   const debouncedSearch = useDebouncedValue(search.trim(), 300)
 
   const query: TicketQuery = { status, search: debouncedSearch, page, pageSize: PAGE_SIZE }
@@ -62,9 +64,18 @@ export default function App() {
     })
   }
 
+  // Clear filters so the new ticket is visible at the top of the first page.
+  function handleCreated() {
+    setCreating(false)
+    setStatus(undefined)
+    setSearch('')
+    setPage(1)
+    refresh()
+  }
+
   return (
     <>
-      <Header />
+      <Header onNewTicket={() => setCreating(true)} />
       <main className="page">
         <div>
           <h1 className="page-title">Tickets</h1>
@@ -109,6 +120,8 @@ export default function App() {
           )}
         </section>
       </main>
+
+      {creating && <NewTicketDialog onClose={() => setCreating(false)} onCreated={handleCreated} />}
     </>
   )
 }
