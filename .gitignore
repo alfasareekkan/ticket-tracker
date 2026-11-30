@@ -1,0 +1,21 @@
+# Task brief
+*.pdf
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+
+# Node
+node_modules/
+dist/
+
+# Env / secrets
+.env
+
+# IDE / OS
+.vs/
+.idea/
+.vscode/
+.DS_Store
