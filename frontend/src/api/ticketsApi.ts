@@ -19,6 +19,10 @@ export class ApiError extends Error {
   }
 }
 
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Could not reach the server. Check your connection and try again.'
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/tickets${path}`, {
     ...init,

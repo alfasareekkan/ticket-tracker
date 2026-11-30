@@ -1,0 +1,109 @@
+.ticket-row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.ticket-row:hover {
+  background: #f9fafb;
+}
+
+.ticket-key {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-main {
+  min-width: 0;
+}
+
+.ticket-title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ticket-description {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* On desktop the meta cells sit directly in the row grid. */
+.ticket-meta {
+  display: contents;
+}
+
+.status-pill {
+  justify-self: start;
+  height: 28px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-open {
+  background: #eef1f5;
+  color: #3d4654;
+}
+
+.status-in_progress {
+  background: #e3ecff;
+  color: #1d4ed8;
+}
+
+.status-closed {
+  background: #e3f4e8;
+  color: #17643a;
+}
+
+.ticket-priority {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ticket-updated {
+  color: var(--muted);
+}
+
+/* On phones each row becomes a stacked card. */
+@media (max-width: 640px) {
+  .ticket-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'key actions'
+      'main main'
+      'meta meta';
+    gap: 4px 12px;
+    padding: 14px 16px;
+  }
+
+  .ticket-key {
+    grid-area: key;
+  }
+
+  .ticket-main {
+    grid-area: main;
+  }
+
+  .ticket-title,
+  .ticket-description {
+    white-space: normal;
+  }
+
+  .ticket-meta {
+    grid-area: meta;
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+}
