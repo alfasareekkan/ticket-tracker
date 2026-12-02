@@ -7,7 +7,7 @@ A small full-stack web app for a support team to manage tickets: create, search,
 - **Backend:** ASP.NET Core Web API (.NET 11), Entity Framework Core, SQL Server
 - **Frontend:** React 19 + TypeScript (Vite)
 - **Auth:** JWT bearer tokens
-- **AI:** Claude via the official Anthropic C# SDK
+- **AI:** Claude (official Anthropic C# SDK) or Gemini (REST), chosen by a setting
 - **Tests / CI/CD:** xUnit integration tests, GitHub Actions deploying to Azure
 - **Run anywhere:** Docker Compose
 
@@ -54,7 +54,7 @@ docker compose up -d --build
 - App: http://localhost:8080
 - API reference: http://localhost:5080 (Scalar) and http://localhost:5080/swagger
 
-Sign in with the `AUTH_USERNAME` / `AUTH_PASSWORD` you set in `.env`. Add `ANTHROPIC_API_KEY` to enable AI suggestions.
+Sign in with the `AUTH_USERNAME` / `AUTH_PASSWORD` you set in `.env`. Add `ANTHROPIC_API_KEY` to enable AI suggestions, or set `AI_PROVIDER=Gemini` and `GEMINI_API_KEY` to use Gemini.
 
 ## Local development
 
@@ -87,9 +87,12 @@ dotnet user-secrets set "Auth:Username" "admin"
 dotnet user-secrets set "Auth:Password" "<choose-a-password>"
 dotnet user-secrets set "Auth:JwtKey" "$(openssl rand -base64 48)"
 dotnet user-secrets set "Anthropic:ApiKey" "<your-anthropic-api-key>"   # optional
+# or, to use Gemini instead of Claude:
+# dotnet user-secrets set "Ai:Provider" "Gemini"
+# dotnet user-secrets set "Gemini:ApiKey" "<your-gemini-api-key>"
 ```
 
-In other environments, use environment variables instead (`ConnectionStrings__Default`, `Auth__Username`, `Auth__Password`, `Auth__JwtKey`, `Anthropic__ApiKey`).
+In other environments, use environment variables instead (`ConnectionStrings__Default`, `Auth__Username`, `Auth__Password`, `Auth__JwtKey`, `Anthropic__ApiKey`, `Ai__Provider`, `Gemini__ApiKey`).
 The API refuses to start if the `Auth` settings are missing or the JWT key is shorter than 32 characters.
 
 ### 3. Run the API
@@ -166,15 +169,16 @@ Errors use `ProblemDetails`: `400` for invalid input, `401` without a valid toke
 
 While writing a ticket, **Suggest priority with AI** pre-selects a priority and shows a one-sentence summary. The suggestion is advisory: the user can change it, and nothing is saved until they create the ticket.
 
-- **Where the call happens:** only on the server (`POST /api/triage` → `ClaudeTicketTriage`), so the API key never reaches the browser. The user triggers it on demand rather than on every ticket save, so creating a ticket never waits on the model.
+- **Where the call happens:** only on the server (`POST /api/triage` → `ClaudeTicketTriage` or `GeminiTicketTriage`), so the API key never reaches the browser. The user triggers it on demand rather than on every ticket save, so creating a ticket never waits on the model.
+- **Providers:** `Ai:Provider` picks `Claude` (default) or `Gemini`. Both share one prompt, output schema and result parser (`TriagePrompt`), so they classify tickets the same way; only the API call differs. Gemini has a free tier, which makes it a cheap option for demos.
 - **Prompt:** a fixed system prompt defines what `high` / `medium` / `low` mean and asks for a summary of at most 20 words. The ticket goes in `<ticket>` tags, XML-escaped, and the model is told to treat it as data and ignore any instructions inside it. Structured output with a JSON schema guarantees a valid `{ priority, summary }` result.
 - **Errors:** time-outs, API errors, refusals and malformed output all become a `503 ProblemDetails`. The form shows "set the priority yourself" and stays fully usable. If the model declines, the API's server-side fallback retries on another model within the same call.
-- **Cost and slow responses:** low effort and a small `max_tokens` keep calls fast and cheap. A 20-second timeout caps the wait (the SDK already retries transient failures). Each user is limited to 10 suggestions per minute. The model is a setting (`Anthropic:Model`, default `claude-opus-5-5`), so a cheaper model can be swapped in without a code change.
+- **Cost and slow responses:** low effort and a small `max_tokens` keep calls fast and cheap. A 20-second timeout caps the wait (the SDK already retries transient failures). Each user is limited to 10 suggestions per minute. The model is a setting (`Anthropic:Model`, default `claude-opus-5-5`; `Gemini:Model`, default `gemini-3.5-flash-lite`), so a cheaper model can be swapped in without a code change.
 - **Customer data:** only the title and description are sent; emails and phone numbers are replaced with `[email]` / `[phone]` before the request. The endpoint requires sign-in, nothing from the AI call is stored, and the API key lives in secrets or environment variables only.
 
 ## Technology choices
 
-- **Controllers + service classes.** Controllers only handle HTTP; services hold the logic. `TicketService` has no interface because nothing needs to swap it out. `ITicketTriage` exists so tests can replace the real LLM with a fake.
+- **Controllers + service classes.** Controllers only handle HTTP; services hold the logic. `TicketService` has no interface because nothing needs to swap it out. `ITicketTriage` lets tests replace the real LLM with a fake and lets configuration choose between Claude and Gemini.
 - **EF Core with SQL Server.** Migrations are checked in. Status and priority are stored as strings so the data is readable, and `Status` is indexed for filtering. Transient SQL errors are retried.
 - **Summary in the database.** Two `GROUP BY` queries return only the counts, so tickets are never loaded into memory.
 - **Built-in ASP.NET Core features over extra packages:** DataAnnotations validation, ProblemDetails, JWT bearer auth, rate limiting and OpenAPI generation.

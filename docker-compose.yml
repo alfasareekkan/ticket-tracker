@@ -23,7 +23,9 @@ services:
       Auth__Username: ${AUTH_USERNAME:?Set AUTH_USERNAME in .env}
       Auth__Password: ${AUTH_PASSWORD:?Set AUTH_PASSWORD in .env}
       Auth__JwtKey: ${JWT_KEY:?Set JWT_KEY in .env}
+      Ai__Provider: ${AI_PROVIDER:-Claude}
       Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
+      Gemini__ApiKey: ${GEMINI_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

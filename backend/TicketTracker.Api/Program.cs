@@ -28,7 +28,16 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 builder.Services.Configure<AnthropicOptions>(builder.Configuration.GetSection("Anthropic"));
-builder.Services.AddSingleton<ITicketTriage, ClaudeTicketTriage>();
+builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
+// The AI provider is a setting (Ai:Provider = Claude or Gemini), so each environment can pick one.
+if (string.Equals(builder.Configuration["Ai:Provider"], "Gemini", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddHttpClient<ITicketTriage, GeminiTicketTriage>();
+}
+else
+{
+    builder.Services.AddSingleton<ITicketTriage, ClaudeTicketTriage>();
+}
 // Each signed-in user gets 10 AI suggestions per minute, which caps LLM cost and abuse.
 builder.Services.AddRateLimiter(options =>
 {
