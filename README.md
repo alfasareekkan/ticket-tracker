@@ -11,6 +11,8 @@ A small full-stack web app for a support team to manage tickets: create, search,
 - **Tests / CI/CD:** xUnit integration tests, GitHub Actions deploying to Azure
 - **Run anywhere:** Docker Compose
 
+The Part 2 code review (C# and SQL samples) is in [REVIEW.md](REVIEW.md).
+
 ## Features
 
 - Ticket list with **status filter**, **title search** and **pagination**
