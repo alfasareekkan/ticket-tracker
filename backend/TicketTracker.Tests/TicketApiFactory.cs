@@ -16,6 +16,7 @@ public class TicketApiFactory : WebApplicationFactory<Program>
 {
     public const string TestUsername = "tester";
     public const string TestPassword = "test-password";
+    public const string AllowedOrigin = "https://app.example.com";
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
@@ -26,6 +27,7 @@ public class TicketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Auth:Username", TestUsername);
         builder.UseSetting("Auth:Password", TestPassword);
         builder.UseSetting("Auth:JwtKey", "test-signing-key-that-is-at-least-32-chars");
+        builder.UseSetting("Cors:AllowedOrigins:0", AllowedOrigin);
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();

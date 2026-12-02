@@ -38,7 +38,12 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
-var enumConverter = new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false);
+// The deployed frontend is served from a different domain, so the API must allow it explicitly.
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
+var enumConverter =new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false);
 builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(enumConverter));
 // The OpenAPI generator reads these options, so the docs show the same enum strings as the API.
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(enumConverter));
@@ -75,6 +80,7 @@ app.MapScalarApiReference(options => options.WithTitle("Ticket Tracker API"));
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Ticket Tracker API"));
 app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

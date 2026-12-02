@@ -8,7 +8,7 @@ A small full-stack web app for a support team to manage tickets: create, search,
 - **Frontend:** React 19 + TypeScript (Vite)
 - **Auth:** JWT bearer tokens
 - **AI:** Claude via the official Anthropic C# SDK
-- **Tests / CI:** xUnit integration tests, GitHub Actions
+- **Tests / CI/CD:** xUnit integration tests, GitHub Actions deploying to Azure
 - **Run anywhere:** Docker Compose
 
 ## Features
@@ -39,7 +39,7 @@ frontend/
   src/components/             UI components (one CSS file each)
   src/hooks/                  useFetch, useDebouncedValue
 docker-compose.yml            SQL Server + API + web
-.github/workflows/ci.yml      CI pipeline
+.github/workflows/ci.yml      CI and deployment pipeline
 ```
 
 ## Quick start with Docker
@@ -122,6 +122,30 @@ dotnet test
 
 Tests run the full HTTP pipeline against an in-memory SQLite database and a fake AI client, so they need neither SQL Server nor an API key.
 
+## Deployment (Azure)
+
+Live: **https://lemon-field-018220e00.8.azurestaticapps.net** · API reference: **https://ticket-tracker-api-f101e6.azurewebsites.net/scalar**
+
+```
+Browser ──► Azure Static Web Apps (React build, global CDN)
+   └──────► Azure App Service, Linux (ASP.NET Core API) ──► Azure SQL Database
+```
+
+| Part | Service | Tier |
+|---|---|---|
+| Frontend | Azure Static Web Apps | Free |
+| API | Azure App Service (Linux, .NET 11) | F1 Free |
+| Database | Azure SQL Database (serverless) | Free offer, pauses instead of billing when the monthly limit is used |
+
+**Pipeline.** Every pull request runs the checks in `.github/workflows/ci.yml` (backend tests, frontend lint and build, Docker builds). When a PR is merged into `main`, the same checks run again and, only if they all pass, two deploy jobs run:
+
+- **API:** `dotnet publish`, sign in to Azure with OpenID Connect, and deploy to App Service. Migrations run when the API starts.
+- **Frontend:** `npm run build` with `VITE_API_URL` pointing at the API, then upload `dist/` to Static Web Apps.
+
+**Secrets.** No credentials are stored in the repository. GitHub signs in to Azure with a federated identity that trusts only this repo's `main` branch and may only deploy the API app. The app's own secrets (connection string, login, JWT key, AI key) live in App Service settings. The frontend and API are on different domains, so the API allows the frontend's origin through CORS (`Cors:AllowedOrigins`).
+
+**Free-tier behaviour.** The API sleeps after about 20 minutes without traffic and the database pauses after an hour, so the first request after a quiet period can take up to a minute.
+
 ## API
 
 | Method | Route | Auth | Description |
@@ -181,4 +205,5 @@ While writing a ticket, **Suggest priority with AI** pre-selects a priority and 
 - Frontend tests (Vitest + React Testing Library) and end-to-end tests (Playwright)
 - Store the AI summary on the ticket and measure suggestion quality with a small eval set
 - Keep filters and page in the URL so views can be shared and bookmarked
-- Deploy to Azure (Static Web Apps for the frontend, App Service + Azure SQL for the API) from CI
+- Staging slot and PR preview environments, with a manual approval before production
+- Keep app secrets in Azure Key Vault and connect to the database with a managed identity instead of a SQL password

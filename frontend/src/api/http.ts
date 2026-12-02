@@ -1,6 +1,9 @@
 import { loadSession } from './session'
 import type { ProblemDetails } from './types'
 
+// Empty in dev and Docker, where /api is proxied; set at build time when the API is on another domain.
+const API_BASE = `${import.meta.env.VITE_API_URL ?? ''}/api`
+
 export class ApiError extends Error {
   readonly status: number
   readonly errors: Record<string, string[]>
@@ -26,7 +29,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   const token = loadSession()?.token
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const response = await fetch(`/api${path}`, { ...init, headers })
+  const response = await fetch(`${API_BASE}${path}`, { ...init, headers })
 
   if (!response.ok) {
     const problem: ProblemDetails = await response.json().catch(() => ({}))
