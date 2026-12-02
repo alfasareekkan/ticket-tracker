@@ -60,7 +60,7 @@ public class TriageApiTests : IDisposable
     [Fact]
     public void Redact_RemovesEmailsAndPhoneNumbers()
     {
-        var redacted = ClaudeTicketTriage.Redact("Contact jane.doe@example.com or +1 (555) 123-4567 about order 42");
+        var redacted = TriagePrompt.Redact("Contact jane.doe@example.com or +1 (555) 123-4567 about order 42");
 
         Assert.Equal("Contact [email] or [phone] about order 42", redacted);
     }
